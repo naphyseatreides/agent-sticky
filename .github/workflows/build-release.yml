@@ -131,7 +131,7 @@ jobs:
       - name: Publish Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}
-          name: AgentSticky ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.0' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.1' }}
+          name: AgentSticky ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.1.1' }}
           generate_release_notes: true
           files: release-assets/*

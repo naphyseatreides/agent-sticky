@@ -292,7 +292,7 @@ async fn create_local_note(
         let app_clone = state.app.clone();
         let store_clone = state.store.clone();
         let rec_clone = record.clone();
-        let _ = state.app.run_on_main_thread(move || {
+        tauri::async_runtime::spawn(async move {
             if let Err(e) = spawn_or_focus_sticky_window(&app_clone, store_clone, &rec_clone) {
                 tracing::error!("failed to spawn sticky window: {e}");
             }

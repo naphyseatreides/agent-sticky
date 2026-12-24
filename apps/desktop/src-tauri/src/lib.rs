@@ -222,7 +222,7 @@ fn list_notes(state: State<'_, AppState>) -> Vec<NoteViewRecord> {
 }
 
 #[tauri::command]
-fn set_note_pinned(
+async fn set_note_pinned(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -241,7 +241,7 @@ fn set_note_pinned(
 }
 
 #[tauri::command]
-fn set_note_color(
+async fn set_note_color(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -257,7 +257,7 @@ fn set_note_color(
 }
 
 #[tauri::command]
-fn toggle_note_collapsed(
+async fn toggle_note_collapsed(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -284,7 +284,7 @@ fn toggle_note_collapsed(
 }
 
 #[tauri::command]
-fn dismiss_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+async fn dismiss_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
     let uuid = parse_uuid(&id)?;
     state
         .store
@@ -296,7 +296,7 @@ fn dismiss_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Resul
 }
 
 #[tauri::command]
-fn reopen_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+async fn reopen_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
     let uuid = parse_uuid(&id)?;
     let rec = state
         .store
@@ -309,7 +309,7 @@ fn reopen_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result
 }
 
 #[tauri::command]
-fn delete_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+async fn delete_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
     let uuid = parse_uuid(&id)?;
     close_sticky_window(&app, uuid);
     state.store.delete_note(uuid).map_err(|e| e.to_string())?;
@@ -318,7 +318,7 @@ fn delete_note(app: AppHandle, state: State<'_, AppState>, id: String) -> Result
 }
 
 #[tauri::command]
-fn bring_all_notes_front(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+async fn bring_all_notes_front(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     for rec in state.store.list_notes() {
         if !rec.dismissed {
             let _ = spawn_or_focus_sticky_window(&app, state.store.clone(), &rec);
@@ -328,7 +328,7 @@ fn bring_all_notes_front(app: AppHandle, state: State<'_, AppState>) -> Result<(
 }
 
 #[tauri::command]
-fn dismiss_all_notes(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+async fn dismiss_all_notes(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     for rec in state.store.list_notes() {
         if !rec.dismissed {
             let _ = state.store.update_note(rec.note.id, |r| r.dismissed = true);
@@ -340,7 +340,7 @@ fn dismiss_all_notes(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
 }
 
 #[tauri::command]
-fn open_note_external(
+async fn open_note_external(
     app: AppHandle,
     state: State<'_, AppState>,
     id: String,
@@ -379,7 +379,7 @@ fn open_note_external(
 }
 
 #[tauri::command]
-fn send_sample_note(
+async fn send_sample_note(
     app: AppHandle,
     state: State<'_, AppState>,
     kind: String,
@@ -390,6 +390,12 @@ fn send_sample_note(
     spawn_or_focus_sticky_window(&app, state.store.clone(), &record).map_err(|e| e.to_string())?;
     let _ = app.emit("notes-changed", &record.note.id);
     Ok(record.note.id.to_string())
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle, state: State<'_, AppState>) {
+    state.should_quit.store(true, Ordering::SeqCst);
+    app.exit(0);
 }
 
 fn show_hub_window(app: &AppHandle) {
@@ -481,16 +487,25 @@ pub fn run() {
                             let pinned = state.store.get_settings().default_pinned;
                             let payload = create_sample_payload("json", pinned);
                             if let Ok((rec, _)) = state.store.insert_note(payload) {
-                                let _ = spawn_or_focus_sticky_window(app, state.store.clone(), &rec);
-                                let _ = app.emit("notes-changed", &rec.note.id);
+                                let app_c = app.clone();
+                                let store_c = state.store.clone();
+                                let rec_id = rec.note.id;
+                                tauri::async_runtime::spawn(async move {
+                                    let _ = spawn_or_focus_sticky_window(&app_c, store_c, &rec);
+                                    let _ = app_c.emit("notes-changed", &rec_id);
+                                });
                             }
                         }
                         "show_all" => {
-                            for rec in state.store.list_notes() {
-                                if !rec.dismissed {
-                                    let _ = spawn_or_focus_sticky_window(app, state.store.clone(), &rec);
+                            let app_c = app.clone();
+                            let store_c = state.store.clone();
+                            tauri::async_runtime::spawn(async move {
+                                for rec in store_c.list_notes() {
+                                    if !rec.dismissed {
+                                        let _ = spawn_or_focus_sticky_window(&app_c, store_c.clone(), &rec);
+                                    }
                                 }
-                            }
+                            });
                         }
                         "toggle_dnd" => {
                             let mut s = state.store.get_settings();
@@ -525,12 +540,17 @@ pub fn run() {
                 });
             }
 
-            // Restore previously open (non-dismissed) sticky notes
-            for rec in store.list_notes() {
-                if !rec.dismissed {
-                    let _ = spawn_or_focus_sticky_window(app.handle(), store.clone(), &rec);
+            // Restore previously open (non-dismissed) sticky notes off the main Win32 thread
+            let app_restore = app.handle().clone();
+            let store_restore = store.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                for rec in store_restore.list_notes() {
+                    if !rec.dismissed {
+                        let _ = spawn_or_focus_sticky_window(&app_restore, store_restore.clone(), &rec);
+                    }
                 }
-            }
+            });
 
             Ok(())
         })
@@ -551,6 +571,7 @@ pub fn run() {
             dismiss_all_notes,
             open_note_external,
             send_sample_note,
+            quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("failed to build AgentSticky Tauri app");

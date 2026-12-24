@@ -156,6 +156,10 @@ async function init(): Promise<void> {
     await invoke("set_dnd_mode", { enabled });
   });
 
+  document.getElementById("quit-app-btn")?.addEventListener("click", () => {
+    void invoke("quit_app");
+  });
+
   document.getElementById("settings-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const feedback = document.getElementById("settings-feedback");

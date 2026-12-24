@@ -61,11 +61,13 @@ pub fn spawn_or_focus_sticky_window(
     let note_id = record.note.id;
     let win_handle = window.clone();
 
+    let app_for_event = app.clone();
+    let store_for_event = store.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(_) => {
             if let (Ok(pos), Ok(scale)) = (win_handle.outer_position(), win_handle.scale_factor()) {
                 let lp: LogicalPosition<f64> = pos.to_logical(scale);
-                let _ = store.update_note(note_id, |rec| {
+                let _ = store_for_event.update_note(note_id, |rec| {
                     rec.x = Some(lp.x);
                     rec.y = Some(lp.y);
                 });
@@ -74,7 +76,7 @@ pub fn spawn_or_focus_sticky_window(
         WindowEvent::Resized(_) => {
             if let (Ok(size), Ok(scale)) = (win_handle.inner_size(), win_handle.scale_factor()) {
                 let ls: LogicalSize<f64> = size.to_logical(scale);
-                let _ = store.update_note(note_id, |rec| {
+                let _ = store_for_event.update_note(note_id, |rec| {
                     if !rec.collapsed && ls.height > COLLAPSED_HEIGHT + 20.0 {
                         rec.width = ls.width;
                         rec.height = ls.height;
@@ -85,6 +87,12 @@ pub fn spawn_or_focus_sticky_window(
                 });
             }
         }
+        WindowEvent::CloseRequested { .. } => {
+            let _ = store_for_event.update_note(note_id, |rec| {
+                rec.dismissed = true;
+            });
+            let _ = tauri::Emitter::emit(&app_for_event, "notes-changed", &note_id);
+        }
         _ => {}
     });
 
@@ -94,6 +102,6 @@ pub fn spawn_or_focus_sticky_window(
 pub fn close_sticky_window(app: &AppHandle, id: uuid::Uuid) {
     let label = window_label_for(id);
     if let Some(win) = app.get_webview_window(&label) {
-        let _ = win.close();
+        let _ = win.destroy();
     }
 }

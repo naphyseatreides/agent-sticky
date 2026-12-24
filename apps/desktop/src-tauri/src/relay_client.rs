@@ -152,8 +152,10 @@ pub fn spawn_relay_client(
                                                                     let app_c = app.clone();
                                                                     let store_c = store.clone();
                                                                     let rec_c = record.clone();
-                                                                    let _ = app.run_on_main_thread(move || {
-                                                                        let _ = spawn_or_focus_sticky_window(&app_c, store_c, &rec_c);
+                                                                    tauri::async_runtime::spawn(async move {
+                                                                        if let Err(e) = spawn_or_focus_sticky_window(&app_c, store_c, &rec_c) {
+                                                                            tracing::error!("failed to spawn relay sticky window: {e}");
+                                                                        }
                                                                     });
                                                                 }
                                                             }

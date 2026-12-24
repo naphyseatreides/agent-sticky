@@ -121,16 +121,49 @@ async function renderRecord(rec: NoteViewRecord): Promise<void> {
 }
 
 async function init(): Promise<void> {
+  const appWindow = getCurrentWindow();
   const params = new URLSearchParams(window.location.search);
-  const noteId = params.get("id");
+  const labelId = appWindow.label.startsWith("note-")
+    ? appWindow.label.slice("note-".length)
+    : "";
+  const noteId = params.get("id") || labelId;
   if (!noteId) {
     const titleEl = document.getElementById("note-title");
     if (titleEl) titleEl.textContent = "Geçersiz not kimliği";
     return;
   }
 
-  const rec = await invoke<NoteViewRecord>("get_note", { id: noteId });
-  await renderRecord(rec);
+  // Prevent Windows WebView2 drag-region hit-testing from swallowing toolbar button clicks
+  document.querySelector(".note-actions")?.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+  });
+
+  const dismissNow = async () => {
+    try {
+      await invoke("dismiss_note", { id: noteId });
+    } catch {
+      await appWindow.destroy();
+    }
+  };
+
+  // Close immediately on button click or Escape (when not typing in a search input)
+  document.getElementById("close-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    void dismissNow();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) {
+      void dismissNow();
+    }
+  });
+
+  try {
+    const rec = await invoke<NoteViewRecord>("get_note", { id: noteId });
+    await renderRecord(rec);
+  } catch (err) {
+    const titleEl = document.getElementById("note-title");
+    if (titleEl) titleEl.textContent = `Not yüklenemedi: ${String(err)}`;
+  }
 
   // Pin toggle
   document.getElementById("pin-btn")?.addEventListener("click", async () => {
@@ -175,13 +208,7 @@ async function init(): Promise<void> {
     applyCollapsed(nextCollapsed);
   });
 
-  // Dismiss (keeps in Control Hub archive)
-  document.getElementById("close-btn")?.addEventListener("click", async () => {
-    await invoke("dismiss_note", { id: noteId });
-  });
-
   // Native borderless resize grip
-  const appWindow = getCurrentWindow();
   document.getElementById("resize-grip")?.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
