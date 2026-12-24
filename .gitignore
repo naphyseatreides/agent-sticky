@@ -1,0 +1,11 @@
+/target
+node_modules/
+apps/desktop/dist/
+.DS_Store
+data/
+dist-artifacts/
+dist-win/
+*.log
+__pycache__/
+*.pyc
+.env

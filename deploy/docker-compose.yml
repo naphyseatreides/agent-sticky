@@ -1,0 +1,21 @@
+services:
+  sticky-relay:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: agent-sticky-relay
+    restart: unless-stopped
+    ports:
+      - "17421:17421"
+    environment:
+      STICKY_BIND: "0.0.0.0:17421"
+      # Replace with a strong random secret before exposing publicly (or set in .env)
+      STICKY_TOKEN: "${STICKY_TOKEN:-change-me-to-a-strong-secret}"
+      STICKY_DATA_DIR: "/data"
+      STICKY_MAX_QUEUE: "200"
+      STICKY_MAX_BODY_MB: "25"
+    volumes:
+      - sticky-data:/data
+
+volumes:
+  sticky-data:

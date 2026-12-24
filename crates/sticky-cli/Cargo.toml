@@ -1,0 +1,17 @@
+[package]
+name = "sticky-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "stickypush"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "multipart"] }
+serde_json = "1"
+sticky-protocol = { path = "../sticky-protocol" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

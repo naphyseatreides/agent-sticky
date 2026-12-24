@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sticky Note</title>
+</head>
+<body class="note-body" data-theme="yellow">
+  <header class="note-header" data-tauri-drag-region>
+    <div class="note-meta" data-tauri-drag-region>
+      <span id="priority-dot" class="priority-dot" aria-hidden="true"></span>
+      <span id="note-source-icon" class="source-icon" aria-hidden="true">💻</span>
+      <span id="note-agent" class="agent-badge" data-tauri-drag-region>agent</span>
+      <span id="note-type-pill" class="type-pill">TEXT</span>
+    </div>
+    <div class="note-actions" role="toolbar" aria-label="Not kontrolleri">
+      <button id="pin-btn" type="button" class="icon-btn" aria-label="Her zaman üstte sabitle" aria-pressed="true" title="Her zaman üstte (Pin)">📌</button>
+      <button id="color-btn" type="button" class="icon-btn" popovertarget="theme-popover" aria-label="Not rengini değiştir" title="Renk seç">🎨</button>
+      <button id="copy-btn" type="button" class="icon-btn" aria-label="İçeriği kopyala" title="Kopyala">📋</button>
+      <button id="open-btn" type="button" class="icon-btn" aria-label="Varsayılan uygulamada aç" title="Dışarıda aç">↗</button>
+      <button id="collapse-btn" type="button" class="icon-btn" aria-label="Başlığa daralt veya aç" aria-pressed="false" title="Daralt / Aç">—</button>
+      <button id="close-btn" type="button" class="icon-btn icon-btn-close" aria-label="Notu kapat ve arşive al" title="Kapat (Arşivde kalır)">✕</button>
+    </div>
+  </header>
+
+  <div id="theme-popover" popover="auto" class="theme-popover" role="group" aria-label="Not tema rengi">
+    <button type="button" class="swatch swatch-yellow" data-color="yellow" aria-label="Sarı tema"></button>
+    <button type="button" class="swatch swatch-mint" data-color="mint" aria-label="Nane yeşili tema"></button>
+    <button type="button" class="swatch swatch-sky" data-color="sky" aria-label="Gök mavisi tema"></button>
+    <button type="button" class="swatch swatch-violet" data-color="violet" aria-label="Mor tema"></button>
+    <button type="button" class="swatch swatch-coral" data-color="coral" aria-label="Mercan tema"></button>
+    <button type="button" class="swatch swatch-slate" data-color="slate" aria-label="Koyu arduvaz tema"></button>
+  </div>
+
+  <main id="note-content-wrap" class="note-content-wrap">
+    <div class="note-title-row">
+      <h1 id="note-title" class="note-title">Yükleniyor…</h1>
+      <time id="note-time" class="note-time"></time>
+    </div>
+    <div id="note-viewer" class="note-viewer"></div>
+  </main>
+
+  <div id="note-toast" class="note-toast" role="status" aria-live="polite" hidden></div>
+  <div id="resize-grip" class="resize-grip" aria-hidden="true" title="Boyutlandırmak için sürükleyin"></div>
+
+  <script type="module" src="/src/note.ts"></script>
+</body>
+</html>

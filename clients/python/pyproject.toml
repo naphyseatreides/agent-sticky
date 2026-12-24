@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-sticky"
+version = "0.1.0"
+description = "Zero-dependency Python client for AgentSticky Windows 11 Sticky Notes & Cloud VM Relay"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+
+[tool.setuptools]
+py-modules = ["agent_sticky"]
+
+[project.scripts]
+agent-sticky-py = "agent_sticky:_main"

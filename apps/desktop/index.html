@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgentSticky — Kontrol Paneli</title>
+</head>
+<body class="hub-body">
+  <header class="hub-header">
+    <div class="hub-brand">
+      <div class="hub-logo" aria-hidden="true">AS</div>
+      <div>
+        <h1>AgentSticky</h1>
+        <p class="hub-subtitle">Windows 11 Anlık Agent Çıktıları &amp; Yapışkan Notlar</p>
+      </div>
+    </div>
+    <div class="hub-status-strip">
+      <span id="local-status" class="status-pill status-ok">Yerel API: Başlatılıyor…</span>
+      <span id="relay-status" class="status-pill status-idle">Cloud Relay: Devre Dışı</span>
+      <label class="dnd-toggle">
+        <input id="dnd-checkbox" type="checkbox">
+        <span>Rahatsız Etme</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="hub-main">
+    <section class="hub-card" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Hızlı Test (Tek Tıkla Ekrana Yapıştır)</h2>
+      <p class="hub-hint">Harici bir script çalıştırmadan çerçevesiz yapışkan notların davranışını ve önizleyicilerini deneyin.</p>
+      <div class="demo-actions">
+        <button id="demo-json-btn" type="button" class="btn btn-primary">Örnek Parsed JSON Gönder</button>
+        <button id="demo-pdf-btn" type="button" class="btn btn-primary">Örnek PDF Raporu Gönder</button>
+        <button id="demo-image-btn" type="button" class="btn btn-primary">Örnek Görsel / Grafik Gönder</button>
+      </div>
+    </section>
+
+    <section class="hub-card" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Cloud VM Relay &amp; Yerel Alıcı Ayarları</h2>
+      <form id="settings-form" class="settings-grid">
+        <div class="field-group field-span-2">
+          <label for="relay-ws-url">Cloud VM WebSocket Relay URL (Opsiyonel)</label>
+          <input id="relay-ws-url" name="relay_ws_url" type="url" placeholder="wss://relay.sunucunuz.com/api/v1/ws veya ws://VM_IP:17421/api/v1/ws">
+        </div>
+        <div class="field-group">
+          <label for="relay-token">Cloud Relay Token</label>
+          <input id="relay-token" name="relay_token" type="password" placeholder="STICKY_TOKEN değeri" autocomplete="off">
+        </div>
+        <div class="field-group">
+          <label for="local-port">Yerel HTTP API Portu</label>
+          <input id="local-port" name="local_port" type="number" min="1024" max="65535" value="17420">
+        </div>
+        <div class="field-group">
+          <label for="local-token">Yerel HTTP API Token (Opsiyonel)</label>
+          <input id="local-token" name="local_token" type="password" placeholder="Boşsa localhost için şifresiz" autocomplete="off">
+        </div>
+        <div class="field-group field-checkbox">
+          <label class="checkbox-label">
+            <input id="default-pinned" name="default_pinned" type="checkbox" checked>
+            <span>Yeni notlar varsayılan olarak "Her Zaman Üstte" (Pin) açılsın</span>
+          </label>
+        </div>
+        <div class="settings-actions field-span-2">
+          <button type="submit" class="btn btn-accent">Kaydet ve Yeniden Bağlan</button>
+          <span id="settings-feedback" class="hub-feedback" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+      <pre class="quick-snippet" role="region" aria-label="Örnek CLI komutu" tabindex="0"><code># Yerel PC veya Cloud VM üzerinden tek satırla çıktı gönder:
+stickypush --url http://127.0.0.1:17420 --agent local-etl --title "Örnek JSON" --json --body '{"ok":true}'</code></pre>
+    </section>
+
+    <section class="hub-card" aria-labelledby="history-heading">
+      <div class="history-head">
+        <h2 id="history-heading">Not Geçmişi &amp; Arşiv</h2>
+        <div class="history-bulk-actions">
+          <button id="show-all-btn" type="button" class="btn btn-secondary">Tümünü Öne Getir</button>
+          <button id="dismiss-all-btn" type="button" class="btn btn-secondary">Tümünü Gizle</button>
+        </div>
+      </div>
+      <search>
+        <label class="visually-hidden" for="history-search">Notlarda ara</label>
+        <input id="history-search" type="search" placeholder="Agent adı, başlık veya tür ile filtrele (pdf, json, image)…">
+      </search>
+      <ul id="history-list" class="history-list" aria-live="polite"></ul>
+      <p id="history-empty" class="hub-hint">Henüz agent çıktısı yok. Yukarıdaki test butonlarıyla ilk notu oluşturabilirsiniz.</p>
+    </section>
+  </main>
+
+  <footer class="hub-footer">
+    <span>AgentSticky v0.1.0 • Pencereyi kapatsanız da sistem tepsisinde (System Tray) çalışmaya devam eder.</span>
+  </footer>
+
+  <script type="module" src="/src/hub.ts"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[Unit]
+Description=AgentSticky Cloud VM WebSocket Relay
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/sticky-relay
+Environment=STICKY_BIND=0.0.0.0:17421
+Environment=STICKY_TOKEN=CHANGE_ME_STRONG_SECRET
+Environment=STICKY_DATA_DIR=/var/lib/agent-sticky
+Environment=STICKY_MAX_QUEUE=200
+StateDirectory=agent-sticky
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
